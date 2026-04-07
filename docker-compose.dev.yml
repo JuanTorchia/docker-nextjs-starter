@@ -1,0 +1,41 @@
+# Uso: docker compose -f docker-compose.dev.yml up
+# Hot reload activado — montar el código fuente como volumen
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app                        # Hot reload
+      - /app/node_modules             # No pisar node_modules del container
+      - /app/.next                    # No pisar .next del container
+    environment:
+      DATABASE_URL: postgresql://postgres:secret@db:5432/myapp_dev
+      NODE_ENV: development
+    depends_on:
+      - db
+    networks:
+      - app-network
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: myapp_dev
+    ports:
+      - "5432:5432"        # Exponer en dev para conectar con Prisma Studio
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+volumes:
+  postgres_dev_data:
+
+networks:
+  app-network:
+    driver: bridge
